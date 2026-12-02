@@ -713,7 +713,7 @@
       '<label class="fa-ck-consent"><input type="checkbox" id="fa-ck-sms"' + (lead.consent === false ? '' : ' checked') + '><span>I agree to receive a call, SMS and email from The French Atelier by Acadomia about my enrollment. Message frequency varies, message and data rates may apply.</span></label>' +
       '<p class="fa-ck-error" hidden></p>' +
       '<div class="fa-ck-go"><button type="submit" class="fa-ck-submit"><span>Continue</span>' + ICON.arrow + '</button></div>' +
-      '<p class="fa-ck-fine">' + ICON.lock + ' Secure checkout by eTeacher Group for The French Atelier by Acadomia. By continuing you agree to our <a href="' + assetBase() + 'terms.html" target="_blank" rel="noopener">Terms</a> and <a href="' + assetBase() + 'privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
+      '<p class="fa-ck-fine">' + ICON.lock + ' Secure checkout by eTeacher Group for The French Atelier by Acadomia. By continuing you agree to our <a href="' + assetBase() + (product(sel.product) && product(sel.product).kind === 'capsules' ? 'capsules-terms.html' : 'terms.html') + '" target="_blank" rel="noopener">Terms</a> and <a href="' + assetBase() + 'privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>' +
       '</form>';
     var $f = function (id) { return body.querySelector('#' + id); };
     var co = $f('fa-ck-co'), ph = $f('fa-ck-ph'), st = $f('fa-ck-st'), dial = $f('fa-ck-dial'), em = $f('fa-ck-em');

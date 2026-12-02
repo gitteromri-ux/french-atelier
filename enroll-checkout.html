@@ -301,6 +301,14 @@
   var staged = FA.loadLead();
   var sel = { product: q.get('product') || (staged && staged.sel.product), level: q.get('level') || (staged && staged.sel.level), classTime: q.get('time') || (staged && staged.sel.classTime) || '', capsules: (q.get('capsules') || (staged && (staged.sel.capsules||[]).join(',')) || '').split(',').filter(Boolean) };
   var p = FA.product(sel.product);
+  if (p && p.kind === 'capsules') {
+    document.querySelectorAll('a[href^="terms.html"]').forEach(function(a){ a.setAttribute('href', a.getAttribute('href').replace('terms.html','capsules-terms.html')); });
+    var merchantNote = document.createElement('p');
+    merchantNote.className = 'fa-pay-status';
+    merchantNote.innerHTML = 'European office: Eteacher EU LIMITED, 33 Konstantinou Paleologou, The Square, 2nd Floor, CY-6036 Larnaca, Cyprus. <a href="capsules-terms.html#sec-7" target="_blank" rel="noopener">Terms &amp; Conditions</a>';
+    $('payStatus').after(merchantNote);
+    $('payLead').lastChild.textContent = 'Secure payment · Choose a payment method';
+  }
   var backHref = sel.product && /capsule|membership/.test(sel.product) ? '/culture-capsules' : 'pricing.html';
 
   /* Order summary */
@@ -480,6 +488,11 @@
       return;
     }
     window.FA_RECURRING_STATE = { installments: Number(p && p.numberOfPayments) || 1, customer: !!faOpts.customer_id, recurring: faOpts.mode === 'recurring', methods: faOpts.methods };
+    // Capsules only: show the Apple Pay wallet first when the processor offers it.
+    // Never add a disallowed method or change wallet country or installment consent.
+    if (p && p.kind === 'capsules' && Array.isArray(faOpts.methods) && faOpts.methods.indexOf('applepay') !== -1) {
+      faOpts = Object.assign({}, faOpts, {methods:['applepay'].concat(faOpts.methods.filter(function(m){return m !== 'applepay';}))});
+    }
     Promise.resolve(awx.init({ env: CFG.env === 'staging' ? 'demo' : 'prod', enabledElements: ['payments'], locale: 'en', fonts: [{ src: 'https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2', family: 'Inter', weight: '400' }, { src: 'https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2', family: 'Inter', weight: '600' }] }))
     .then(function(){
       return awx.createElement('dropIn', Object.assign({}, faOpts, {
