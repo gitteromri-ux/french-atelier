@@ -14,5 +14,54 @@ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:sealed.slice(0,12)},k
 history.replaceState(null,'',location.pathname+location.search);
 if(true){sessionStorage.setItem('fa_course_access',raw);sessionStorage.setItem('fa_course_exp',now+3600000)}
 document.open();document.write(new TextDecoder().decode(bytes));document.close();
+function installStoreAnalytics(project,host,checkout) {
+  try {
+    if (window.__faStoreAnalytics || location.hostname!=='www.frenchatelierlive.com' ||
+        !/^\/course-store(?:\.html)?$/.test(location.pathname) ||
+        navigator.globalPrivacyControl || navigator.doNotTrack==='1' ||
+        !/^https:\/\/(us|eu)\.i\.posthog\.com$/.test(host) || !project) return;
+    const q=new URLSearchParams(location.search);
+    if (q.has('qa')||q.has('fatest')||q.has('meta_test')||q.get('env')==='staging') return;
+    const key='fa_anonymous_visit', store=sessionStorage;
+    const visit=store.getItem(key)||crypto.randomUUID();
+    store.setItem(key,visit);
+    const props={$process_person_profile:false,$ip:null,$geoip_disable:true,
+      $current_url:location.origin+location.pathname,$pathname:location.pathname,
+      $host:location.hostname,course:'foundation',stage:checkout?'checkout':'store'};
+    for (const k of ['cid','adGroupID','utm_campaign','utm_term','utm_content']){
+      const val=q.get(k)||store.getItem('fa_source_'+k);
+      if (/^\d{5,22}$/.test(val)){props[k]=val;store.setItem('fa_source_'+k,val)}
+    }
+    const events={fa_addtocart:'fa_cart',fa_initiatecheckout:'fa_payment_step',fa_purchase:'fa_purchase'};
+    const seen=new Set();
+    function send(event,fields={}){
+      const body=JSON.stringify({api_key:project,event,distinct_id:visit,properties:{...props,...fields}});
+      fetch(host+'/i/v0/e/',{method:'POST',body,credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
+    }
+    function observe(item){
+      if (!item||item.env==='staging'||!Object.hasOwn(events,item.event)) return;
+      const id=item.event+':'+(item.event_id||'');
+      if (seen.has(id)) return;
+      if(item.event==='fa_purchase'&&!(checkout&&item.event_id&&Number(item.value)>0&&item.currency==='USD'))return;
+      if(item.event==='fa_purchase'){
+        if(store.getItem('fa_ph_last_purchase')===id)return;
+        store.setItem('fa_ph_last_purchase',id);
+      }
+      seen.add(id);
+      send(events[item.event], item.event==='fa_purchase'?{amount:Number(item.value),currency:'USD'}:{});
+    }
+    window.__faStoreAnalytics=true;
+    const layer=window.dataLayer=window.dataLayer||[], push=layer.push;
+    layer.push=function(...items){
+      const result=push.apply(this,items);
+      try {items.forEach(observe)}catch{}
+      return result;
+    };
+    send('$pageview');
+    layer.forEach(observe);
+  }catch{}
+}
+
+installStoreAnalytics("phc_C47uaeSmSkFAjf9NnXY3a5eL79Upwhf2GK6JZDTEbdcW","https://us.i.posthog.com",isPay);
 })().catch(()=>location.replace('/'));
 </script></body></html>
